@@ -1,4 +1,4 @@
-# CLIP+ — Multimodal Image Retrieval Engine
+# VisionQuery
 
 
 ![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
