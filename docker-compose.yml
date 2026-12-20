@@ -1,0 +1,46 @@
+# CLIP+ — API + UI.
+#
+# Prerequisite: the data pipeline must have been run once so ./data contains the
+# embeddings and FAISS indexes (see DEPLOYMENT.md). ./data is mounted read-only into the
+# API; the model weights cache is a named volume so CLIP is downloaded only once.
+
+services:
+  api:
+    build: .
+    image: clip-plus:latest
+    command: uvicorn backend.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      CLIPPLUS_LOG_LEVEL: INFO
+      CLIPPLUS_INDEX_TYPE: flat
+      # FAISS stays single-threaded: torch and faiss ship separate OpenMP runtimes.
+      CLIPPLUS_FAISS_NUM_THREADS: "1"
+      HF_HOME: /home/clipplus/.cache/huggingface
+    volumes:
+      - ./data:/app/data:ro
+      - model-cache:/home/clipplus/.cache/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 120s
+      retries: 3
+    restart: unless-stopped
+
+  ui:
+    build: .
+    image: clip-plus:latest
+    command: streamlit run frontend/app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+    ports:
+      - "8501:8501"
+    environment:
+      # Reach the API by service name on the compose network.
+      CLIPPLUS_API_BASE_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  model-cache:

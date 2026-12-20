@@ -1,0 +1,91 @@
+# ------------------------------------------------------------------------------
+# CLIP+ — project metadata, packaging, and tool configuration.
+#
+# We use a flat-layout editable install so that `backend`, `embeddings`, `index`,
+# and `core` are importable packages (`import embeddings`) without sys.path hacks.
+# Install the project in editable mode with:  pip install -e .
+# ------------------------------------------------------------------------------
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clip-plus"
+version = "1.0.0"
+description = "A production-quality multimodal retrieval engine built on OpenAI CLIP + FAISS."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "Avanthika" }]
+
+# Runtime dependencies are declared in requirements.txt for install ergonomics.
+# We intentionally keep this list empty and treat requirements.txt as the source
+# of truth for the app; pyproject stays focused on packaging + tooling.
+dependencies = []
+
+[tool.setuptools]
+# Flat layout: these top-level directories are the shippable Python packages.
+packages = [
+    "core",
+    "dataset",
+    "embeddings",
+    "index",
+    "retrieval",
+    "classification",
+    "backend",
+    "backend.routers",
+    "frontend",
+    "frontend.components",
+]
+
+# ---- Black -------------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+# ---- Ruff --------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/W: pycodestyle, F: pyflakes, I: isort, UP: pyupgrade,
+# B: bugbear, SIM: simplify, D: pydocstyle (Google style).
+select = ["E", "W", "F", "I", "UP", "B", "SIM", "D"]
+ignore = [
+    "D203",  # conflicts with D211 (no blank line before class docstring)
+    "D213",  # conflicts with D212 (multi-line summary on first line)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are the idiomatic way to declare params in
+# defaults; they are not the mutable-default footgun B008 targets.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.File",
+    "fastapi.Form",
+    "fastapi.Query",
+    "fastapi.Path",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D"]        # tests don't need full docstring coverage
+"scripts/*" = ["D"]      # scripts are self-documenting entry points
+
+# ---- Pytest ------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+# Deselect slow tests (e.g. real-model smoke) by default; run with `-m slow`.
+addopts = "-ra -q -m 'not slow'"
+markers = ["slow: tests that load heavy models or large data (deselected by default)"]
+
+# ---- Mypy --------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+warn_unused_ignores = true
+ignore_missing_imports = true   # third-party stubs (faiss, open_clip) are incomplete

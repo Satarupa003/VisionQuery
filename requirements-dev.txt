@@ -1,0 +1,13 @@
+# ------------------------------------------------------------------------------
+# CLIP+ — development dependencies.
+# Install with:  pip install -r requirements.txt -r requirements-dev.txt
+# ------------------------------------------------------------------------------
+
+-r requirements.txt
+
+black>=24.3        # opinionated formatter
+ruff>=0.3          # fast linter (Flake8/isort/pyupgrade rules)
+pytest>=8.1        # test runner
+pytest-cov>=5.0    # coverage reporting
+httpx>=0.27        # required by fastapi.testclient for API tests
+mypy>=1.9          # static type checking (optional but keeps type hints honest)
